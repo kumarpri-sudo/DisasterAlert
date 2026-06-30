@@ -1,0 +1,205 @@
+/* =========================================
+   MASTER CSS - DISASTER ALERT SYSTEM
+   ========================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap');
+
+:root {
+    --bg-dark: #020617;
+    --sidebar-bg: #0f172a;
+    --accent-glow: #00e5ff;
+    --accent-blue: #38bdf8;
+    --accent-gold: #f5b041;
+    --accent-red: #ef4444;
+    --resolved-green: #10b981;
+    --glass-bg: rgba(25, 30, 45, 0.4);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --sidebar-width: 260px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: linear-gradient(-45deg, #010409, #121827, #080c14, #1a1a2e);
+    background-size: 400% 400%;
+    animation: gradientBG 20s ease infinite;
+    color: #f1f5f9;
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+}
+
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* --- SIDEBAR --- */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: rgba(18, 24, 39, 0.95);
+    backdrop-filter: blur(15px);
+    position: fixed;
+    padding: 30px 20px;
+    border-right: 1px solid var(--glass-border);
+    z-index: 1000;
+}
+
+.sidebar .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.5rem;
+    color: var(--accent-glow);
+    text-align: center;
+    margin-bottom: 40px;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+}
+
+.sidebar a {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    color: #94a3b8;
+    text-decoration: none;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    transition: 0.3s;
+}
+
+.sidebar a i { margin-right: 12px; width: 20px; text-align: center; }
+
+.sidebar a:hover, .sidebar a.active {
+    background: rgba(0, 229, 255, 0.1);
+    color: white;
+    transform: translateX(5px);
+    box-shadow: -4px 0 10px var(--accent-glow);
+}
+
+/* --- MAIN LAYOUT --- */
+.main {
+    margin-left: var(--sidebar-width);
+    width: calc(100% - var(--sidebar-width));
+    min-height: 100vh;
+}
+
+.topbar {
+    height: 75px;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    border-bottom: 1px solid var(--glass-border);
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+.topbar h4 { font-family: 'Orbitron', sans-serif; margin: 0; font-size: 1.1rem; letter-spacing: 1px; }
+
+.content { padding: 40px; }
+
+.section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.5rem;
+    margin-bottom: 30px;
+    border-left: 4px solid var(--accent-glow);
+    padding-left: 20px;
+    color: #fff;
+}
+
+/* --- CARDS & CONTAINERS --- */
+.table-container, .form-container, .success-container, .details-container {
+    background: var(--glass-bg);
+    backdrop-filter: blur(25px);
+    border-radius: 24px;
+    padding: 25px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+}
+
+/* --- FORMS --- */
+.form-group { margin-bottom: 20px; }
+.form-group label { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; margin-bottom: 8px; display: block; }
+
+.form-control, .form-select-advanced {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 12px !important;
+    color: white !important;
+    padding: 12px 18px !important;
+}
+
+.form-control:focus {
+    border-color: var(--accent-glow) !important;
+    box-shadow: 0 0 15px rgba(0, 229, 255, 0.2) !important;
+    outline: none;
+}
+
+/* --- TABLES --- */
+.table { color: #f1f5f9 !important; vertical-align: middle; margin: 0; }
+.table thead th {
+    color: var(--accent-glow);
+    font-family: 'Orbitron', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 15px;
+    border-bottom: 2px solid var(--glass-border);
+    text-align: center;
+}
+.table tbody td { padding: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); text-align: center; }
+.table tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+/* --- BUTTONS --- */
+.btn-update-advanced {
+    background: linear-gradient(135deg, var(--accent-gold), #e67e22) !important;
+    border: none !important; color: #000; font-weight: bold; border-radius: 10px; padding: 6px 15px;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, var(--accent-red), #991b1b) !important;
+    border: none; border-radius: 12px; font-family: 'Orbitron', sans-serif; font-weight: 600;
+}
+
+.btn-delete-advanced {
+    background: rgba(239, 68, 68, 0.1) !important;
+    color: #ef4444 !important; border-radius: 50%; width: 38px; height: 38px;
+}
+
+/* --- STATUS & LOGIC --- */
+.status-cell { font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-reported .status-dot { background: var(--accent-red); box-shadow: 0 0 10px var(--accent-red); }
+.status-in_progress .status-dot { background: var(--accent-gold); animation: pulse 1.5s infinite; }
+.status-resolved .status-dot { background: var(--resolved-green); box-shadow: 0 0 10px var(--resolved-green); }
+
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+.done-text {
+    color: var(--resolved-green);
+    font-weight: bold;
+    text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    font-family: 'Orbitron', sans-serif;
+}
+
+/* --- LOGIN SPECIFIC --- */
+.login-body { display: flex; align-items: center; justify-content: center; }
+.login-box { padding: 40px; text-align: center; }
+.login-btn { width: 100%; padding: 12px; background: linear-gradient(90deg, var(--accent-blue), #1d4ed8); border: none; border-radius: 12px; color: white; font-weight: bold; }
+
+/* --- MAP --- */
+#map { width: 100%; height: 500px; border-radius: 20px; border: 1px solid var(--glass-border); }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar { width: 70px; padding: 25px 5px; }
+    .sidebar .logo, .sidebar a span { display: none; }
+    .main { margin-left: 70px; width: calc(100% - 70px); }
+}

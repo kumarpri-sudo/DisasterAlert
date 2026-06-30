@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Disaster Map - Disaster Alert System</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        /* Map specific tweaks jo style.css ke saath work karenge */
+        #map { 
+            height: calc(100vh - 75px); 
+            width: 100%; 
+            border: none;
+            background: #0b0e14;
+        }
+        
+        .content { padding: 0 !important; overflow: hidden; position: relative; }
+
+        /* Custom Floating Legend for this page */
+        .map-overlay-legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid var(--glass-border);
+            pointer-events: auto; /* Changed to auto to ensure it stays on top */
+        }
+
+        /* Leaflet Popup Styling to match Cyberpunk Theme */
+        .leaflet-popup-content-wrapper {
+            background: var(--sidebar-bg) !important;
+            color: white !important;
+            border: 1px solid var(--accent-glow);
+            border-radius: 12px !important;
+        }
+        .leaflet-popup-tip { background: var(--accent-glow) !important; }
+
+        /* Weather dot styling */
+        .weather-dot {
+            background: #facc15;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 10px #facc15;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div class="logo">🌍 Disaster AI</div>
+        <a href="/dashboard"><i class="fa fa-chart-line"></i> Dashboard</a>
+        <a href="/report-disaster"><i class="fa fa-exclamation-triangle"></i> Report Disaster</a>
+        <a href="/disasters"><i class="fa fa-list"></i> All Disasters</a>
+        <a href="/map" class="active"><i class="fa fa-map"></i> Live Map</a>
+        <a href="/logout"><i class="fa fa-sign-out-alt"></i> Logout</a>
+    </div>
+
+    <div class="main">
+        <div class="topbar">
+            <h4><i class="fa fa-satellite-dish"></i> Global Live Surveillance</h4>
+            <div style="font-size: 0.8rem; letter-spacing: 1px;">
+                <span style="color: var(--accent-red);">● API LIVE</span> | 
+                <span style="color: var(--accent-blue);">● USER REPORTS</span> |
+                <span style="color: #facc15;">● WEATHER</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="map-overlay-legend">
+                <div style="font-family: 'Orbitron'; font-size: 0.7rem; color: var(--accent-glow); margin-bottom: 10px;">DATA SOURCES</div>
+                <div class="status-cell" style="justify-content: flex-start; margin-bottom: 5px; display: flex; align-items: center;">
+                    <div class="status-dot" style="background: var(--accent-red); box-shadow: 0 0 10px var(--accent-red); width:10px; height:10px; border-radius:50%; margin-right:8px;"></div> 
+                    <span style="font-size: 0.8rem; color: white;">USGS Alert</span>
+                </div>
+                <div class="status-cell" style="justify-content: flex-start; margin-bottom: 5px; display: flex; align-items: center;">
+                    <div class="status-dot" style="background: var(--accent-blue); box-shadow: 0 0 10px var(--accent-blue); width:10px; height:10px; border-radius:50%; margin-right:8px;"></div> 
+                    <span style="font-size: 0.8rem; color: white;">Citizen Report</span>
+                </div>
+                <div class="status-cell" style="justify-content: flex-start; display: flex; align-items: center;">
+                    <div class="status-dot" style="background: #facc15; box-shadow: 0 0 10px #facc15; width:10px; height:10px; border-radius:50%; margin-right:8px;"></div> 
+                    <span style="font-size: 0.8rem; color: white;">Weather Update</span>
+                </div>
+            </div>
+
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize Map
+        var map = L.map('map', { zoomControl: false }).setView([20.5937, 78.9629], 5);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; CartoDB'
+        }).addTo(map);
+
+        // Help in avoiding overlap
+        function applyJitter(val) {
+            return val + (Math.random() - 0.5) * 0.05; 
+        }
+
+        function loadMapData() {
+            const userReportsApi = fetch('/api/disasters').then(res => res.json());
+            const globalSmartApi = fetch('/api/smart-disasters').then(res => res.json());
+            // Weather API integration (Indian Major Cities IDs)
+            const weatherApi = fetch('https://api.openweathermap.org/data/2.5/group?ids=1273294,1275339,1261481,1277333&units=metric&appid=826d9f8c6b75369658e4585144b6644d')
+                               .then(res => res.json()).catch(() => ({list: []}));
+
+            Promise.all([userReportsApi, globalSmartApi, weatherApi])
+                .then(([userData, smartData, wData]) => {
+                    
+                    // Clear previous markers
+                    map.eachLayer(layer => {
+                        if(layer instanceof L.Marker || layer instanceof L.CircleMarker) map.removeLayer(layer);
+                    });
+                    
+                    // --- A. User Reported Data (Blue Glow) ---
+                    userData.forEach(d => {
+                        if(d.latitude && d.longitude) {
+                            L.circleMarker([applyJitter(d.latitude), applyJitter(d.longitude)], {
+                                radius: 8, color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.6, weight: 2
+                            }).addTo(map)
+                            .bindPopup(`<b style="color:#38bdf8">[USER REPORT]</b><br><b>Type:</b> ${d.disasterType}<br><b>Location:</b> ${d.locationName}`);
+                        }
+                    });
+
+                    // --- B. API/NASA/USGS Data (Red Stable/Static as requested earlier) ---
+                    smartData.forEach(s => {
+                        if(s.latitude && s.longitude) {
+                            const apiMarker = L.divIcon({
+                                className: 'api-marker',
+                                html: `<div style="background: #ff4d4d; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px #ff4d4d;"></div>`
+                            });
+
+                            L.marker([applyJitter(s.latitude), applyJitter(s.longitude)], { icon: apiMarker }).addTo(map)
+                            .bindPopup(`
+                                <div style="color: #ff4d4d; font-family: 'Orbitron'; font-weight: bold;">⚠️ LIVE API ALERT</div>
+                                <hr style="margin: 5px 0; border-color: rgba(255,255,255,0.1);">
+                                <b>Type:</b> ${s.disasterType}<br>
+                                <b>Location:</b> ${s.location}
+                            `);
+                        }
+                    });
+
+                    // --- C. Weather Data Integration (Yellow Dots) ---
+                    if(wData && wData.list) {
+                        wData.list.forEach(city => {
+                            const weatherIcon = L.divIcon({
+                                className: 'weather-marker',
+                                html: `<div class="weather-dot"></div>`
+                            });
+
+                            L.marker([city.coord.lat, city.coord.lon], { icon: weatherIcon }).addTo(map)
+                            .bindPopup(`
+                                <div style="color: #facc15; font-weight: bold;">🌤 LIVE WEATHER</div>
+                                <hr style="margin: 5px 0; border-color: rgba(255,255,255,0.1);">
+                                <b>City:</b> ${city.name}<br>
+                                <b>Temp:</b> ${city.main.temp}°C<br>
+                                <b>Condition:</b> ${city.weather[0].main}
+                            `);
+                        });
+                    }
+                })
+                .catch(err => console.error("Error loading map data:", err));
+        }
+
+        loadMapData();
+        setInterval(loadMapData, 30000); 
+    </script>
+</body>
+</html>
